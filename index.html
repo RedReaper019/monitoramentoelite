@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ELITE — Sistema de Controle | FiveM</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:ital,wght@0,300;0,400;0,500;0,600;0,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090d;--bg2:#0c1018;--bg3:#111820;--card:#0f1622;
+  --border:#1a2840;--border2:#243550;
+  --green:#00ff88;--green2:rgba(0,255,136,.08);--green3:rgba(0,255,136,.18);
+  --red:#ff2442;--red2:rgba(255,36,66,.08);--red3:rgba(255,36,66,.18);
+  --gold:#ffc820;--gold2:rgba(255,200,32,.08);--gold3:rgba(255,200,32,.18);
+  --blue:#00a8ff;--blue2:rgba(0,168,255,.08);--blue3:rgba(0,168,255,.18);
+  --purple:#b060ff;
+  --text:#c4d4e8;--dim:#4a6278;--dim2:#7a9ab8;
+  --sidebar:220px;
+  --radius:8px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Exo 2',sans-serif;min-height:100vh;display:flex;overflow-x:hidden}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,136,.008) 2px,rgba(0,255,136,.008) 4px);pointer-events:none;z-index:9998}
+
+/* ─── SIDEBAR ───────────────────────────────────────────── */
+#sidebar{width:var(--sidebar);min-height:100vh;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:200}
+.logo-wrap{padding:22px 20px 18px;border-bottom:1px solid var(--border)}
+.logo-tag{font-family:'Share Tech Mono',monospace;color:var(--green);font-size:9px;letter-spacing:4px;margin-bottom:6px;opacity:.7}
+.logo-name{font-family:'Rajdhani',sans-serif;font-size:30px;font-weight:700;color:#fff;line-height:1;letter-spacing:2px}
+.logo-name span{color:var(--green);text-shadow:0 0 20px var(--green)}
+.logo-sub{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);letter-spacing:3px;margin-top:2px}
+nav{flex:1;padding:12px 0}
+.nav-section{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--dim);letter-spacing:3px;padding:10px 20px 4px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:11px;padding:10px 20px;cursor:pointer;transition:.15s;border-left:2px solid transparent;color:var(--dim2);font-weight:500;font-size:13.5px;letter-spacing:.3px;user-select:none}
+.nav-item svg{width:15px;height:15px;flex-shrink:0;opacity:.8}
+.nav-item:hover{background:var(--green2);color:var(--text);border-left-color:rgba(0,255,136,.4)}
+.nav-item.active{background:var(--green2);color:var(--green);border-left-color:var(--green);font-weight:600}
+.nav-item.active svg{opacity:1}
+.sidebar-footer{padding:14px 20px;border-top:1px solid var(--border)}
+.sys-status{display:flex;align-items:center;gap:8px;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);letter-spacing:2px}
+.pulse-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pdot 2s infinite}
+@keyframes pdot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+
+/* ─── MAIN ──────────────────────────────────────────────── */
+#main{margin-left:var(--sidebar);flex:1;min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 32px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.topbar-left{display:flex;align-items:center;gap:14px}
+.topbar-crumb{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:2px;display:flex;align-items:center;gap:8px}
+.topbar-title{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:#fff;letter-spacing:2px}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.clock{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--dim2);letter-spacing:1px}
+.topbar-member-count{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--dim);background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:3px 10px;letter-spacing:1px}
+
+/* ─── PAGES ─────────────────────────────────────────────── */
+.page{display:none;padding:28px 32px;animation:fadein .25s ease}
+.page.active{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── SECTION HEADER ────────────────────────────────────── */
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.sec-title{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:#fff;display:flex;align-items:center;gap:10px}
+.sec-title::before{content:'';width:3px;height:22px;background:var(--green);border-radius:2px;box-shadow:0 0 12px var(--green)}
+
+/* ─── STAT CARDS ─────────────────────────────────────────── */
+.stats-grid{display:grid;gap:14px;margin-bottom:22px}
+.sg-4{grid-template-columns:repeat(4,1fr)}
+.sg-3{grid-template-columns:repeat(3,1fr)}
+.sg-2{grid-template-columns:repeat(2,1fr)}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;position:relative;overflow:hidden;transition:border-color .2s}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat-card.c-green::before{background:var(--green);box-shadow:0 0 12px var(--green)}
+.stat-card.c-red::before{background:var(--red);box-shadow:0 0 12px var(--red)}
+.stat-card.c-gold::before{background:var(--gold);box-shadow:0 0 12px var(--gold)}
+.stat-card.c-blue::before{background:var(--blue);box-shadow:0 0 12px var(--blue)}
+.stat-card:hover{border-color:var(--border2)}
+.stat-label{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.stat-val{font-family:'Rajdhani',sans-serif;font-size:32px;font-weight:700;line-height:1;margin-bottom:3px}
+.stat-card.c-green .stat-val{color:var(--green)}
+.stat-card.c-red .stat-val{color:var(--red)}
+.stat-card.c-gold .stat-val{color:var(--gold)}
+.stat-card.c-blue .stat-val{color:var(--blue)}
+.stat-sub{font-size:11px;color:var(--dim)}
+
+/* ─── GRID LAYOUTS ──────────────────────────────────────── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid-actions{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.mt16{margin-top:16px}.mt22{margin-top:22px}.mb16{margin-bottom:16px}.mb22{margin-bottom:22px}
+
+/* ─── PANEL ─────────────────────────────────────────────── */
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.panel-head{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.panel-title{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;color:#fff;letter-spacing:1.5px;text-transform:uppercase}
+.panel-body{padding:16px 18px}
+.panel-scroll{max-height:320px;overflow-y:auto}
+
+/* ─── HIERARCHY BARS ─────────────────────────────────────── */
+.hier-row{display:flex;align-items:center;gap:10px;margin-bottom:13px}
+.hier-row:last-child{margin-bottom:0}
+.rbadge{font-family:'Share Tech Mono',monospace;font-size:9px;padding:3px 9px;border-radius:3px;width:90px;text-align:center;letter-spacing:.5px;flex-shrink:0;border:1px solid}
+.rb-resp{background:var(--gold2);color:var(--gold);border-color:rgba(255,200,32,.3)}
+.rb-aux{background:var(--blue2);color:var(--blue);border-color:rgba(0,168,255,.3)}
+.rb-elite{background:var(--green2);color:var(--green);border-color:rgba(0,255,136,.3)}
+.rb-teste{background:rgba(120,140,160,.08);color:#8899aa;border-color:rgba(120,140,160,.25)}
+.bar-track{flex:1;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;border-radius:2px;transition:width .8s ease}
+.hier-count{font-family:'Share Tech Mono',monospace;font-size:13px;color:#fff;width:22px;text-align:right;flex-shrink:0}
+
+/* ─── TABLE ─────────────────────────────────────────────── */
+.tbl-wrap{overflow-x:auto}
+.data-tbl{width:100%;border-collapse:collapse}
+.data-tbl th{font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:2px;color:var(--dim);padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);text-transform:uppercase;white-space:nowrap}
+.data-tbl td{padding:11px 14px;border-bottom:1px solid rgba(26,40,64,.5);font-size:13px;color:var(--text);vertical-align:middle}
+.data-tbl tr:last-child td{border-bottom:none}
+.data-tbl tbody tr{transition:background .12s}
+.data-tbl tbody tr:hover{background:rgba(0,255,136,.025)}
+
+/* ─── BUTTONS ───────────────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:6px;font-family:'Exo 2',sans-serif;font-size:12px;font-weight:600;letter-spacing:.8px;cursor:pointer;transition:.15s;border:none;text-transform:uppercase;white-space:nowrap}
+.btn svg{width:13px;height:13px;flex-shrink:0}
+.btn-green{background:var(--green2);color:var(--green);border:1px solid rgba(0,255,136,.25)}
+.btn-green:hover{background:var(--green3);box-shadow:0 0 18px rgba(0,255,136,.12)}
+.btn-red{background:var(--red2);color:var(--red);border:1px solid rgba(255,36,66,.25)}
+.btn-red:hover{background:var(--red3)}
+.btn-gold{background:var(--gold2);color:var(--gold);border:1px solid rgba(255,200,32,.25)}
+.btn-gold:hover{background:var(--gold3)}
+.btn-blue{background:var(--blue2);color:var(--blue);border:1px solid rgba(0,168,255,.25)}
+.btn-blue:hover{background:var(--blue3)}
+.btn-ghost{background:transparent;color:var(--dim2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--bg3);color:var(--text);border-color:var(--border2)}
+.btn-sm{padding:4px 11px;font-size:10px}
+.btn-xs{padding:3px 8px;font-size:9px}
+
+/* ─── FORMS ─────────────────────────────────────────────── */
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-label{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);letter-spacing:2px;text-transform:uppercase}
+.form-input,.form-select,.form-textarea{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:9px 13px;color:var(--text);font-family:'Exo 2',sans-serif;font-size:13px;transition:.15s;outline:none;width:100%}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:rgba(0,255,136,.45);box-shadow:0 0 0 2px rgba(0,255,136,.06)}
+.form-input::placeholder{color:var(--dim)}
+.form-select{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%234a6278' stroke-width='2.5'%3E%3Cpolyline points='6,9 12,15 18,9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;padding-right:32px}
+.form-textarea{resize:vertical;min-height:72px;line-height:1.5}
+.form-grid{display:grid;gap:14px}
+.fg-2{grid-template-columns:1fr 1fr}
+.fg-3{grid-template-columns:1fr 1fr 1fr}
+
+/* ─── MODAL ─────────────────────────────────────────────── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:center;justify-content:center;padding:20px}
+.overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;width:100%;max-height:88vh;overflow-y:auto;animation:mIn .2s ease}
+.modal-sm{max-width:480px}
+.modal-md{max-width:580px}
+.modal-lg{max-width:660px}
+@keyframes mIn{from{opacity:0;transform:scale(.96) translateY(-8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-head{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--bg2);z-index:5}
+.modal-title{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;color:#fff;letter-spacing:1px}
+.modal-x{width:26px;height:26px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:4px;background:var(--bg3);border:1px solid var(--border);color:var(--dim2);font-size:15px;transition:.15s}
+.modal-x:hover{background:var(--red2);color:var(--red);border-color:rgba(255,36,66,.3)}
+.modal-body{padding:22px}
+.modal-foot{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;background:var(--bg2)}
+
+/* ─── BADGES ─────────────────────────────────────────────── */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:3px;font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:1px;border:1px solid;white-space:nowrap}
+.bg-green{background:var(--green2);color:var(--green);border-color:rgba(0,255,136,.2)}
+.bg-red{background:var(--red2);color:var(--red);border-color:rgba(255,36,66,.2)}
+.bg-gold{background:var(--gold2);color:var(--gold);border-color:rgba(255,200,32,.2)}
+.bg-blue{background:var(--blue2);color:var(--blue);border-color:rgba(0,168,255,.2)}
+.bg-gray{background:rgba(80,100,120,.1);color:#8899aa;border-color:rgba(80,100,120,.2)}
+.bg-purple{background:rgba(176,96,255,.1);color:var(--purple);border-color:rgba(176,96,255,.2)}
+
+/* ─── WARN PILL ─────────────────────────────────────────── */
+.wp{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-family:'Share Tech Mono',monospace;font-size:11px;font-weight:700}
+.wp0{background:var(--green2);color:var(--green)}
+.wp1{background:var(--gold2);color:var(--gold)}
+.wp2{background:rgba(255,100,0,.12);color:#ff6400}
+.wp3{background:var(--red2);color:var(--red)}
+
+/* ─── AVATAR ─────────────────────────────────────────────── */
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-family:'Rajdhani',sans-serif;font-weight:700;flex-shrink:0}
+.av-sm{width:28px;height:28px;font-size:11px}
+.av-md{width:34px;height:34px;font-size:13px}
+
+/* ─── KILL RANK LIST ─────────────────────────────────────── */
+.krank-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.krank-row:last-child{border-bottom:none}
+.krank-pos{font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;width:26px;text-align:center;flex-shrink:0}
+.pos-1{color:var(--gold)}.pos-2{color:#adb5c0}.pos-3{color:#cd7f32}.pos-n{color:var(--dim)}
+.krank-info{flex:1}
+.krank-name{font-weight:600;color:#fff;font-size:13px;margin-bottom:2px}
+.krank-kills{font-family:'Share Tech Mono',monospace;font-size:14px;color:var(--red);font-weight:700}
+
+/* ─── ACTION CARD ────────────────────────────────────────── */
+.action-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:border-color .2s}
+.action-card:hover{border-color:var(--border2)}
+.action-img{width:100%;height:170px;object-fit:cover;display:block;background:var(--bg3)}
+.action-noimg{width:100%;height:130px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:2px;border-bottom:1px solid var(--border)}
+.action-body{padding:14px 16px}
+.action-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:4px}
+.action-map{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;color:#fff;line-height:1.2}
+.action-date{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim);letter-spacing:1px;margin-bottom:10px}
+.action-stats{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px}
+.astat-label{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--dim);letter-spacing:1px;margin-bottom:2px}
+.astat-val{font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700}
+.parts-wrap{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+
+/* ─── UPLOAD AREA ────────────────────────────────────────── */
+.upload-area{border:2px dashed var(--border2);border-radius:8px;padding:28px 20px;text-align:center;cursor:pointer;transition:.2s}
+.upload-area:hover{border-color:rgba(0,255,136,.4);background:rgba(0,255,136,.025)}
+.upload-area.has-img{padding:0;border-style:solid;border-color:var(--border2)}
+.upload-area.has-img img{width:100%;max-height:180px;object-fit:cover;border-radius:6px;display:block}
+.upload-icon{font-size:22px;margin-bottom:6px}
+.upload-txt{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:1px}
+
+/* ─── PARTICIPANT ROW ────────────────────────────────────── */
+.part-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.part-row:last-child{border-bottom:none}
+.part-name{flex:1;font-size:13px;display:flex;align-items:center;gap:8px}
+.kills-inp{width:68px;padding:6px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:'Share Tech Mono',monospace;font-size:13px;text-align:center;outline:none;transition:.15s}
+.kills-inp:focus{border-color:rgba(255,36,66,.5)}
+input[type=checkbox]{width:15px;height:15px;accent-color:var(--green);cursor:pointer;flex-shrink:0}
+
+/* ─── ADMIN RANK CARD ────────────────────────────────────── */
+.admin-rank-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:14px}
+.admin-rank-card:last-child{margin-bottom:0}
+.arc-head{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.015)}
+.arc-title{font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;color:#fff}
+.arc-desc{font-size:12px;color:var(--dim);padding:10px 18px;line-height:1.55;border-bottom:1px solid var(--border)}
+.arc-members{padding:10px 18px 12px;display:flex;flex-wrap:wrap;gap:5px}
+.member-chip{display:inline-flex;align-items:center;gap:5px;border-radius:4px;padding:3px 9px;font-size:12px;font-weight:600;color:#fff}
+
+/* ─── MONEY ROW ──────────────────────────────────────────── */
+.money-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.money-row:last-child{border-bottom:none}
+.money-pos{color:var(--green);font-family:'Share Tech Mono',monospace}
+.money-neg{color:var(--red);font-family:'Share Tech Mono',monospace}
+
+/* ─── TOAST ──────────────────────────────────────────────── */
+#toasts{position:fixed;bottom:22px;right:22px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--card);border:1px solid var(--border2);border-radius:8px;padding:11px 15px;display:flex;align-items:center;gap:10px;min-width:260px;box-shadow:0 8px 32px rgba(0,0,0,.45);animation:tin .25s ease;font-size:13px}
+@keyframes tin{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+.toast.t-ok{border-left:3px solid var(--green)}.toast.t-err{border-left:3px solid var(--red)}.toast.t-info{border-left:3px solid var(--blue)}
+.toast-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.toast.t-ok .toast-dot{background:var(--green)}.toast.t-err .toast-dot{background:var(--red)}.toast.t-info .toast-dot{background:var(--blue)}
+
+/* ─── EMPTY STATE ────────────────────────────────────────── */
+.empty{text-align:center;padding:36px 20px}
+.empty-ico{font-size:28px;opacity:.35;margin-bottom:10px}
+.empty-txt{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:2px;text-transform:uppercase}
+
+/* ─── SCROLLBAR ──────────────────────────────────────────── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(0,255,136,.25)}
+
+/* ─── RESPONSIVE ─────────────────────────────────────────── */
+@media(max-width:1100px){.sg-4{grid-template-columns:repeat(2,1fr)}.grid-2{grid-template-columns:1fr}.grid-actions{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════
+     SIDEBAR
+════════════════════════════════════════════════ -->
+<aside id="sidebar">
+  <div class="logo-wrap">
+    <div class="logo-tag">// FiveM ELITE</div>
+    <div class="logo-name">EL<span>ITE</span></div>
+    <div class="logo-sub">Sistema de Controle</div>
+  </div>
+  <nav>
+    <div class="nav-section">Sistema</div>
+    <div class="nav-item active" data-page="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Dashboard
+    </div>
+    <div class="nav-item" data-page="members">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Membros
+    </div>
+    <div class="nav-item" data-page="warnings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Advertências
+    </div>
+    <div class="nav-item" data-page="actions">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Ações
+    </div>
+    <div class="nav-section">Config</div>
+    <div class="nav-item" data-page="admin">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Admin
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="sys-status"><div class="pulse-dot"></div>SISTEMA ATIVO</div>
+  </div>
+</aside>
+
+<!-- ════════════════════════════════════════════════
+     MAIN
+════════════════════════════════════════════════ -->
+<div id="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-crumb">// <span id="page-crumb">Dashboard</span></div>
+      <div class="topbar-title" id="page-title">DASHBOARD</div>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-member-count" id="tb-member-count">0 MEMBROS</span>
+      <span class="clock" id="clock">00:00:00</span>
+    </div>
+  </div>
+
+  <!-- ── DASHBOARD ── -->
+  <div class="page active" id="page-dashboard">
+    <div class="stats-grid sg-4">
+      <div class="stat-card c-green">
+        <div class="stat-label">Total de Membros</div>
+        <div class="stat-val" id="d-total">0</div>
+        <div class="stat-sub">membros ativos</div>
+      </div>
+      <div class="stat-card c-red">
+        <div class="stat-label">Com Advertência</div>
+        <div class="stat-val" id="d-warns">0</div>
+        <div class="stat-sub">membros advertidos</div>
+      </div>
+      <div class="stat-card c-gold">
+        <div class="stat-label">Dinheiro da Semana</div>
+        <div class="stat-val" id="d-money">$0</div>
+        <div class="stat-sub">últimos 7 dias</div>
+      </div>
+      <div class="stat-card c-blue">
+        <div class="stat-label">Ações</div>
+        <div class="stat-val" id="d-actions">0V / 0D</div>
+        <div class="stat-sub">vitórias / derrotas</div>
+      </div>
+    </div>
+    <div class="grid-2 mb22">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Hierarquia</span>
+          <span class="badge bg-green" id="d-hier-total">0 membros</span>
+        </div>
+        <div class="panel-body">
+          <div class="hier-row">
+            <span class="rbadge rb-resp">Resp Elite</span>
+            <div class="bar-track"><div class="bar-fill" id="br-resp" style="background:var(--gold);width:0%"></div></div>
+            <span class="hier-count" id="bc-resp">0</span>
+          </div>
+          <div class="hier-row">
+            <span class="rbadge rb-aux">Aux Elite</span>
+            <div class="bar-track"><div class="bar-fill" id="br-aux" style="background:var(--blue);width:0%"></div></div>
+            <span class="hier-count" id="bc-aux">0</span>
+          </div>
+          <div class="hier-row">
+            <span class="rbadge rb-elite">Elite</span>
+            <div class="bar-track"><div class="bar-fill" id="br-elite" style="background:var(--green);width:0%"></div></div>
+            <span class="hier-count" id="bc-elite">0</span>
+          </div>
+          <div class="hier-row">
+            <span class="rbadge rb-teste">Elite Teste</span>
+            <div class="bar-track"><div class="bar-fill" id="br-teste" style="background:#6a8aaa;width:0%"></div></div>
+            <span class="hier-count" id="bc-teste">0</span>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Top Kills — Ações</span><span class="badge bg-red">🔫 Ranking</span></div>
+        <div class="panel-body panel-scroll" id="d-top-kills">
+          <div class="empty"><div class="empty-ico">🎯</div><div class="empty-txt">Sem ações ainda</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Membros Recentes</span></div>
+        <div class="panel-body panel-scroll" id="d-recent-members">
+          <div class="empty"><div class="empty-ico">👥</div><div class="empty-txt">Nenhum membro</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Últimas Advertências</span></div>
+        <div class="panel-body panel-scroll" id="d-recent-warns">
+          <div class="empty"><div class="empty-ico">✅</div><div class="empty-txt">Sem advertências</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MEMBROS ── -->
+  <div class="page" id="page-members">
+    <div class="sec-head">
+      <div class="sec-title">Membros da Elite</div>
+      <button class="btn btn-green" onclick="openModal('m-add-member')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Adicionar Membro
+      </button>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">Lista de Membros</span>
+        <input class="form-input" id="member-search" placeholder="Buscar..." style="width:180px;padding:6px 12px;font-size:12px" oninput="renderMembersTable()">
+      </div>
+      <div class="tbl-wrap">
+        <table class="data-tbl">
+          <thead><tr><th>Membro</th><th>Cargo</th><th>Adv.</th><th>Kills</th><th>Contribuição</th><th>Entrada</th><th>Ações</th></tr></thead>
+          <tbody id="members-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ADVERTÊNCIAS ── -->
+  <div class="page" id="page-warnings">
+    <div class="sec-head"><div class="sec-title">Advertências & Finanças</div></div>
+    <div class="grid-2 mb22">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Adicionar Advertência</span></div>
+        <div class="panel-body">
+          <div class="form-grid" style="gap:12px">
+            <div class="form-group"><label class="form-label">Membro</label><select class="form-select" id="w-member"></select></div>
+            <div class="form-group"><label class="form-label">Motivo</label><input class="form-input" id="w-reason" placeholder="Motivo da advertência..."></div>
+            <div class="form-group"><label class="form-label">Aplicado por</label><input class="form-input" id="w-by" placeholder="Seu nome..."></div>
+            <button class="btn btn-red" onclick="addWarning()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:13px;height:13px"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>Aplicar Advertência
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Registrar Dinheiro</span></div>
+        <div class="panel-body">
+          <div class="form-grid" style="gap:12px">
+            <div class="form-group"><label class="form-label">Descrição</label><input class="form-input" id="mo-desc" placeholder="Ex: Assalto ao banco..."></div>
+            <div class="form-group"><label class="form-label">Valor ($)</label><input class="form-input" id="mo-val" type="number" placeholder="0"></div>
+            <div class="form-group"><label class="form-label">Membro (opcional)</label><select class="form-select" id="mo-member"></select></div>
+            <button class="btn btn-green" onclick="addMoney()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:13px;height:13px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Registrar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Histórico de Advertências</span><span class="badge bg-red" id="w-badge">0</span></div>
+        <div class="tbl-wrap">
+          <table class="data-tbl"><thead><tr><th>Membro</th><th>Motivo</th><th>Por</th><th>Data</th><th></th></tr></thead><tbody id="warns-tbody"></tbody></table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Registro de Dinheiro</span><span class="badge bg-green" id="mo-badge">$0</span></div>
+        <div class="tbl-wrap">
+          <table class="data-tbl"><thead><tr><th>Descrição</th><th>Valor</th><th>Membro</th><th>Data</th><th></th></tr></thead><tbody id="money-tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── AÇÕES ── -->
+  <div class="page" id="page-actions">
+    <div class="sec-head">
+      <div class="sec-title">Controle de Ações</div>
+      <button class="btn btn-gold" onclick="openModal('m-add-action')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:13px;height:13px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nova Ação
+      </button>
+    </div>
+    <div class="stats-grid sg-3 mb22">
+      <div class="stat-card c-green"><div class="stat-label">Vitórias</div><div class="stat-val" id="a-wins">0</div><div class="stat-sub">ações ganhas</div></div>
+      <div class="stat-card c-red"><div class="stat-label">Derrotas</div><div class="stat-val" id="a-losses">0</div><div class="stat-sub">ações perdidas</div></div>
+      <div class="stat-card c-gold"><div class="stat-label">Total de Kills</div><div class="stat-val" id="a-kills">0</div><div class="stat-sub">em todas as ações</div></div>
+    </div>
+    <div class="grid-2 mb22">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Ranking de Kills</span></div>
+        <div class="panel-body panel-scroll" id="a-kill-rank">
+          <div class="empty"><div class="empty-ico">🎯</div><div class="empty-txt">Sem dados ainda</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Participações por Membro</span></div>
+        <div class="panel-body panel-scroll" id="a-participation">
+          <div class="empty"><div class="empty-ico">👥</div><div class="empty-txt">Sem dados ainda</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec-head mb16" style="margin-bottom:14px">
+      <div class="sec-title" style="font-size:16px">Histórico de Mapas</div>
+    </div>
+    <div class="grid-actions" id="actions-grid">
+      <div class="empty" style="grid-column:1/-1"><div class="empty-ico">🗺️</div><div class="empty-txt">Nenhuma ação registrada</div></div>
+    </div>
+  </div>
+
+  <!-- ── ADMIN ── -->
+  <div class="page" id="page-admin">
+    <div class="sec-head"><div class="sec-title">Administração</div></div>
+    <div class="grid-2">
+      <div>
+        <div class="admin-rank-card">
+          <div class="arc-head"><span class="rbadge rb-resp">Resp Elite</span><span class="arc-title">Responsável Elite</span></div>
+          <div class="arc-desc">Cargo máximo da organização. Responsável por toda tomada de decisão, gestão de operações e controle da Elite. Pode aplicar e remover advertências, promover e rebaixar membros.</div>
+          <div class="arc-members" id="ar-resp"></div>
+        </div>
+        <div class="admin-rank-card">
+          <div class="arc-head"><span class="rbadge rb-aux">Aux Elite</span><span class="arc-title">Auxiliar Elite</span></div>
+          <div class="arc-desc">Segundo escalão de liderança. Auxilia o Resp Elite na gestão diária, coordena ações e apoia novos membros no período de teste.</div>
+          <div class="arc-members" id="ar-aux"></div>
+        </div>
+        <div class="admin-rank-card">
+          <div class="arc-head"><span class="rbadge rb-elite">Elite</span><span class="arc-title">Elite</span></div>
+          <div class="arc-desc">Membro consolidado da organização. Participação ativa em todas as operações. Direito a voto em decisões internas.</div>
+          <div class="arc-members" id="ar-elite"></div>
+        </div>
+        <div class="admin-rank-card">
+          <div class="arc-head"><span class="rbadge rb-teste">Elite Teste</span><span class="arc-title">Elite em Teste</span></div>
+          <div class="arc-desc">Período probatório. Membro recém-aceito sendo avaliado. Sem direito a voto. Promoção após aprovação pelo Resp Elite ou Aux Elite.</div>
+          <div class="arc-members" id="ar-teste"></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel mb16">
+          <div class="panel-head"><span class="panel-title">Promover / Rebaixar</span></div>
+          <div class="panel-body">
+            <div class="form-grid" style="gap:12px">
+              <div class="form-group"><label class="form-label">Membro</label><select class="form-select" id="promote-member"></select></div>
+              <div class="form-group"><label class="form-label">Novo Cargo</label>
+                <select class="form-select" id="promote-rank">
+                  <option value="Elite Teste">Elite Teste</option>
+                  <option value="Elite">Elite</option>
+                  <option value="Aux Elite">Aux Elite</option>
+                  <option value="Resp Elite">Resp Elite</option>
+                </select>
+              </div>
+              <button class="btn btn-gold" onclick="promoteMember()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:13px;height:13px"><polyline points="18 15 12 9 6 15"/></svg>Alterar Cargo
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="panel mb16">
+          <div class="panel-head"><span class="panel-title">Remover Advertência</span></div>
+          <div class="panel-body">
+            <div class="form-grid" style="gap:12px">
+              <div class="form-group"><label class="form-label">Membro</label><select class="form-select" id="remove-warn-member"></select></div>
+              <button class="btn btn-ghost" onclick="removeLastWarning()">Remover Última Advertência</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel" style="border-color:rgba(255,36,66,.2)">
+          <div class="panel-head" style="border-bottom-color:rgba(255,36,66,.15)">
+            <span class="panel-title" style="color:var(--red)">⚠ Zona de Perigo</span>
+          </div>
+          <div class="panel-body">
+            <div class="form-grid" style="gap:12px">
+              <div class="form-group"><label class="form-label">Remover Membro</label><select class="form-select" id="remove-member"></select></div>
+              <button class="btn btn-red" onclick="kickMember()">Remover Membro do Sistema</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     MODALS
+════════════════════════════════════════════════ -->
+
+<!-- Add Member -->
+<div class="overlay" id="m-add-member">
+  <div class="modal modal-md">
+    <div class="modal-head"><span class="modal-title">Adicionar Membro</span><div class="modal-x" onclick="closeModal('m-add-member')">✕</div></div>
+    <div class="modal-body">
+      <div class="form-grid fg-2" style="gap:14px">
+        <div class="form-group" style="grid-column:1/-1"><label class="form-label">Nome no Jogo</label><input class="form-input" id="nm-name" placeholder="Nick / nome no FiveM..."></div>
+        <div class="form-group"><label class="form-label">Cargo Inicial</label>
+          <select class="form-select" id="nm-rank">
+            <option value="Elite Teste">Elite Teste</option>
+            <option value="Elite">Elite</option>
+            <option value="Aux Elite">Aux Elite</option>
+            <option value="Resp Elite">Resp Elite</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Data de Entrada</label><input class="form-input" id="nm-date" type="date"></div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('m-add-member')">Cancelar</button><button class="btn btn-green" onclick="addMember()">Adicionar</button></div>
+  </div>
+</div>
+
+<!-- Add Action -->
+<div class="overlay" id="m-add-action">
+  <div class="modal modal-lg">
+    <div class="modal-head"><span class="modal-title">Registrar Nova Ação</span><div class="modal-x" onclick="closeModal('m-add-action')">✕</div></div>
+    <div class="modal-body">
+      <div class="form-grid" style="gap:14px">
+        <div class="form-grid fg-2" style="gap:14px">
+          <div class="form-group"><label class="form-label">Nome do Mapa / Local</label><input class="form-input" id="a-map" placeholder="Ex: Banco Central, Braga..."></div>
+          <div class="form-group"><label class="form-label">Data</label><input class="form-input" id="a-date" type="date"></div>
+        </div>
+        <div class="form-grid fg-2" style="gap:14px">
+          <div class="form-group"><label class="form-label">Dinheiro Ganho ($)</label><input class="form-input" id="a-earn" type="number" placeholder="0"></div>
+          <div class="form-group"><label class="form-label">Resultado</label>
+            <select class="form-select" id="a-result">
+              <option value="win">✅ Vitória</option>
+              <option value="loss">❌ Derrota</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Imagem da Ação</label>
+          <div class="upload-area" id="upload-zone" onclick="document.getElementById('img-file').click()">
+            <div class="upload-icon">📷</div>
+            <div class="upload-txt">Clique para selecionar imagem</div>
+          </div>
+          <input type="file" id="img-file" accept="image/*" style="display:none" onchange="handleImg(this)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Participantes & Kills</label>
+          <div id="part-list" style="max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:6px;padding:0 10px">
+            <div class="empty" style="padding:20px"><div class="empty-txt">Nenhum membro cadastrado</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-ghost" onclick="closeModal('m-add-action')">Cancelar</button><button class="btn btn-gold" onclick="saveAction()">Registrar Ação</button></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATABASE
+// ═══════════════════════════════════════════════
+let db={members:[],warnings:[],money:[],actions:[]};
+function loadDB(){try{const s=localStorage.getItem('elite_db_v2');if(s)db=JSON.parse(s)}catch(e){}}
+function saveDB(){localStorage.setItem('elite_db_v2',JSON.stringify(db))}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+
+// ═══════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════
+const PAGES={dashboard:'DASHBOARD',members:'MEMBROS',warnings:'ADVERTÊNCIAS',actions:'AÇÕES',admin:'ADMIN'};
+document.querySelectorAll('.nav-item').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const p=el.dataset.page;
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(n=>n.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('page-'+p).classList.add('active');
+    document.getElementById('page-title').textContent=PAGES[p];
+    document.getElementById('page-crumb').textContent=PAGES[p].charAt(0)+PAGES[p].slice(1).toLowerCase();
+    refresh(p);
+  });
+});
+function refresh(p){
+  if(p==='dashboard')renderDash();
+  if(p==='members')renderMembers();
+  if(p==='warnings')renderWarnings();
+  if(p==='actions')renderActions();
+  if(p==='admin')renderAdmin();
+}
+function refreshAll(){renderDash();renderMembers();renderWarnings();renderActions();renderAdmin();updateSelects();}
+
+// ═══════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════
+setInterval(()=>{document.getElementById('clock').textContent=new Date().toLocaleTimeString('pt-BR')},1000);
+
+// ═══════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════
+function toast(msg,type='t-ok'){
+  const c=document.getElementById('toasts');
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  el.innerHTML=`<div class="toast-dot"></div><span>${msg}</span>`;
+  c.appendChild(el);
+  setTimeout(()=>{el.style.cssText='opacity:0;transform:translateX(14px);transition:.25s';setTimeout(()=>el.remove(),260)},3000);
+}
+
+// ═══════════════════════════════════════════════
+// MODALS
+// ═══════════════════════════════════════════════
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+  if(id==='m-add-member') document.getElementById('nm-date').value=today();
+  if(id==='m-add-action'){
+    document.getElementById('a-date').value=today();
+    buildPartList();
+  }
+}
+function closeModal(id){
+  document.getElementById(id).classList.remove('open');
+  if(id==='m-add-action'){
+    currentImg=null;
+    const uz=document.getElementById('upload-zone');
+    uz.classList.remove('has-img');
+    uz.innerHTML='<div class="upload-icon">📷</div><div class="upload-txt">Clique para selecionar imagem</div>';
+    document.getElementById('img-file').value='';
+  }
+}
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id)}));
+
+// ═══════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════
+function today(){return new Date().toISOString().split('T')[0]}
+function fmt(v){return '$'+Number(v||0).toLocaleString('pt-BR')}
+function warnCount(id){return db.warnings.filter(w=>w.memberId===id).length}
+function killCount(id){return db.actions.reduce((s,a)=>{const p=a.participants.find(p=>p.memberId===id);return s+(p?p.kills:0)},0)}
+function moneySum(id){return db.money.filter(m=>m.memberId===id).reduce((s,m)=>s+(parseFloat(m.amount)||0),0)}
+function weekMoney(){
+  const ago=Date.now()-7*864e5;
+  return db.money.filter(m=>new Date(m.date).getTime()>=ago).reduce((s,m)=>s+(parseFloat(m.amount)||0),0);
+}
+function wpClass(n){return n===0?'wp0':n===1?'wp1':n===2?'wp2':'wp3'}
+function avatarColor(name){
+  const cols=['#00ff88','#00a8ff','#ffc820','#ff2442','#b060ff','#f97316','#06d6a0'];
+  let h=0;for(const c of name)h=(h<<5)-h+c.charCodeAt(0);
+  return cols[Math.abs(h)%cols.length];
+}
+function initials(name){return name.split(' ').map(p=>p[0]||'').join('').toUpperCase().slice(0,2)}
+function rankBadge(rank){
+  const m={'Resp Elite':'<span class="badge bg-gold">Resp Elite</span>','Aux Elite':'<span class="badge bg-blue">Aux Elite</span>','Elite':'<span class="badge bg-green">Elite</span>','Elite Teste':'<span class="badge bg-gray">Elite Teste</span>'};
+  return m[rank]||`<span class="badge bg-gray">${rank}</span>`;
+}
+function rankBarCls(rank){return{'Resp Elite':'rb-resp','Aux Elite':'rb-aux','Elite':'rb-elite','Elite Teste':'rb-teste'}[rank]||'rb-teste'}
+
+// ═══════════════════════════════════════════════
+// MEMBERS
+// ═══════════════════════════════════════════════
+function addMember(){
+  const name=document.getElementById('nm-name').value.trim();
+  const rank=document.getElementById('nm-rank').value;
+  const date=document.getElementById('nm-date').value;
+  if(!name){toast('Informe o nome do membro!','t-err');return}
+  db.members.push({id:uid(),name,rank,joinDate:date||today()});
+  saveDB();closeModal('m-add-member');
+  document.getElementById('nm-name').value='';
+  toast(`✅ ${name} adicionado!`);
+  updateSelects();renderMembers();renderDash();
+}
+function renderMembers(){renderMembersTable();updateTopbar()}
+function renderMembersTable(){
+  const q=(document.getElementById('member-search').value||'').toLowerCase();
+  const rows=db.members.filter(m=>m.name.toLowerCase().includes(q));
+  const tb=document.getElementById('members-tbody');
+  if(!rows.length){tb.innerHTML=`<tr><td colspan="7"><div class="empty"><div class="empty-ico">👥</div><div class="empty-txt">Nenhum membro encontrado</div></div></td></tr>`;return}
+  tb.innerHTML=rows.map(m=>{
+    const c=avatarColor(m.name),w=warnCount(m.id),k=killCount(m.id),mo=moneySum(m.id);
+    return`<tr>
+      <td><div style="display:flex;align-items:center;gap:9px"><div class="av av-sm" style="background:${c}1a;color:${c}">${initials(m.name)}</div><span style="font-weight:600;color:#fff">${m.name}</span></div></td>
+      <td>${rankBadge(m.rank)}</td>
+      <td><span class="wp ${wpClass(w)}">${w}</span></td>
+      <td><span style="color:var(--red);font-family:'Share Tech Mono',monospace;font-size:12px">💀 ${k}</span></td>
+      <td><span style="color:var(--green);font-family:'Share Tech Mono',monospace;font-size:12px">${fmt(mo)}</span></td>
+      <td><span style="color:var(--dim);font-size:11px;font-family:'Share Tech Mono',monospace">${m.joinDate||'-'}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="editMember('${m.id}')">Editar</button></td>
+    </tr>`;
+  }).join('');
+}
+function editMember(id){
+  const m=db.members.find(m=>m.id===id);if(!m)return;
+  const n=prompt('Novo nome:',m.name);
+  if(n===null)return;
+  if(n.trim())m.name=n.trim();
+  saveDB();updateSelects();renderMembers();renderDash();toast('Membro atualizado!','t-info');
+}
+function updateTopbar(){
+  document.getElementById('tb-member-count').textContent=`${db.members.length} MEMBROS`;
+}
+
+// ═══════════════════════════════════════════════
+// WARNINGS & MONEY
+// ═══════════════════════════════════════════════
+function addWarning(){
+  const memberId=document.getElementById('w-member').value;
+  const reason=document.getElementById('w-reason').value.trim();
+  const addedBy=document.getElementById('w-by').value.trim()||'Admin';
+  if(!memberId){toast('Selecione um membro!','t-err');return}
+  if(!reason){toast('Informe o motivo!','t-err');return}
+  db.warnings.push({id:uid(),memberId,reason,addedBy,date:today()});
+  saveDB();document.getElementById('w-reason').value='';
+  toast('⚠ Advertência aplicada!','t-err');
+  renderWarnings();renderDash();renderMembers();
+}
+function addMoney(){
+  const desc=document.getElementById('mo-desc').value.trim();
+  const amount=parseFloat(document.getElementById('mo-val').value)||0;
+  const memberId=document.getElementById('mo-member').value;
+  if(!desc){toast('Informe a descrição!','t-err');return}
+  if(!amount){toast('Informe um valor válido!','t-err');return}
+  db.money.push({id:uid(),desc,amount,memberId,date:today()});
+  saveDB();document.getElementById('mo-desc').value='';document.getElementById('mo-val').value='';
+  toast('💰 Dinheiro registrado!');renderWarnings();renderDash();
+}
+function delWarning(id){
+  if(!confirm('Remover esta advertência?'))return;
+  db.warnings=db.warnings.filter(w=>w.id!==id);saveDB();
+  renderWarnings();renderDash();renderMembers();toast('Advertência removida.','t-info');
+}
+function delMoney(id){
+  if(!confirm('Remover este registro?'))return;
+  db.money=db.money.filter(m=>m.id!==id);saveDB();
+  renderWarnings();renderDash();toast('Registro removido.','t-info');
+}
+function renderWarnings(){
+  // Warns table
+  const wb=document.getElementById('w-badge');wb.textContent=db.warnings.length;
+  const wt=document.getElementById('warns-tbody');
+  if(!db.warnings.length){wt.innerHTML=`<tr><td colspan="5"><div class="empty"><div class="empty-ico">✅</div><div class="empty-txt">Sem advertências</div></div></td></tr>`;}
+  else wt.innerHTML=[...db.warnings].reverse().map(w=>{
+    const m=db.members.find(m=>m.id===w.memberId);
+    return`<tr><td style="font-weight:600;color:#fff">${m?m.name:'?'}</td><td>${w.reason}</td><td style="color:var(--dim)">${w.addedBy}</td><td style="color:var(--dim);font-size:11px;font-family:'Share Tech Mono',monospace">${w.date}</td><td><button class="btn btn-red btn-xs" onclick="delWarning('${w.id}')">✕</button></td></tr>`;
+  }).join('');
+  // Money table
+  const mt=document.getElementById('money-tbody');
+  const total=db.money.reduce((s,m)=>s+(parseFloat(m.amount)||0),0);
+  document.getElementById('mo-badge').textContent=fmt(total);
+  if(!db.money.length){mt.innerHTML=`<tr><td colspan="5"><div class="empty"><div class="empty-ico">💰</div><div class="empty-txt">Nenhum registro</div></div></td></tr>`;}
+  else mt.innerHTML=[...db.money].reverse().map(m=>{
+    const mem=db.members.find(x=>x.id===m.memberId);
+    return`<tr><td style="color:#fff">${m.desc}</td><td><span class="${m.amount>=0?'money-pos':'money-neg'}">${m.amount>=0?'+':''}${fmt(Math.abs(m.amount))}</span></td><td style="color:var(--dim)">${mem?mem.name:'Grupo'}</td><td style="color:var(--dim);font-size:11px;font-family:'Share Tech Mono',monospace">${m.date}</td><td><button class="btn btn-red btn-xs" onclick="delMoney('${m.id}')">✕</button></td></tr>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+// ACTIONS
+// ═══════════════════════════════════════════════
+let currentImg=null;
+function handleImg(inp){
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    currentImg=e.target.result;
+    const uz=document.getElementById('upload-zone');
+    uz.classList.add('has-img');
+    uz.innerHTML=`<img src="${currentImg}" style="max-height:180px">`;
+  };
+  r.readAsDataURL(f);
+}
+function buildPartList(){
+  const el=document.getElementById('part-list');
+  if(!db.members.length){el.innerHTML='<div class="empty" style="padding:20px"><div class="empty-txt">Nenhum membro cadastrado</div></div>';return}
+  el.innerHTML=db.members.map(m=>{
+    const c=avatarColor(m.name);
+    return`<div class="part-row">
+      <input type="checkbox" id="pc-${m.id}">
+      <div class="av av-sm" style="background:${c}1a;color:${c}">${initials(m.name)}</div>
+      <span class="part-name">${m.name} ${rankBadge(m.rank)}</span>
+      <input type="number" class="kills-inp" id="pk-${m.id}" value="0" min="0" placeholder="Kills">
+    </div>`;
+  }).join('');
+}
+function saveAction(){
+  const mapName=document.getElementById('a-map').value.trim();
+  const date=document.getElementById('a-date').value;
+  const earnings=parseFloat(document.getElementById('a-earn').value)||0;
+  const result=document.getElementById('a-result').value;
+  if(!mapName){toast('Informe o nome do mapa!','t-err');return}
+  const participants=db.members
+    .filter(m=>document.getElementById('pc-'+m.id)?.checked)
+    .map(m=>({memberId:m.id,kills:parseInt(document.getElementById('pk-'+m.id)?.value)||0}));
+  db.actions.push({id:uid(),mapName,date:date||today(),image:currentImg,participants,earnings,result});
+  saveDB();closeModal('m-add-action');
+  document.getElementById('a-map').value='';document.getElementById('a-earn').value='';
+  toast('✅ Ação registrada!');renderActions();renderDash();
+}
+function delAction(id){
+  if(!confirm('Remover esta ação?'))return;
+  db.actions=db.actions.filter(a=>a.id!==id);saveDB();
+  renderActions();renderDash();toast('Ação removida.','t-info');
+}
+function calcKillRanking(){
+  const km={};
+  db.actions.forEach(a=>a.participants.forEach(p=>{km[p.memberId]=(km[p.memberId]||0)+p.kills}));
+  return Object.entries(km)
+    .map(([id,kills])=>({member:db.members.find(m=>m.id===id),kills}))
+    .filter(x=>x.member)
+    .sort((a,b)=>b.kills-a.kills);
+}
+function renderKillRankingIn(elId){
+  const el=document.getElementById(elId);
+  const r=calcKillRanking();
+  if(!r.length){el.innerHTML='<div class="empty"><div class="empty-ico">🎯</div><div class="empty-txt">Sem dados</div></div>';return}
+  const medals=['🥇','🥈','🥉'];
+  const posC=['pos-1','pos-2','pos-3','pos-n'];
+  el.innerHTML=r.slice(0,8).map((x,i)=>`<div class="krank-row">
+    <div class="krank-pos ${posC[Math.min(i,3)]}">${medals[i]||i+1}</div>
+    <div class="krank-info"><div class="krank-name">${x.member.name}</div><div>${rankBadge(x.member.rank)}</div></div>
+    <div class="krank-kills">💀 ${x.kills}</div>
+  </div>`).join('');
+}
+function renderParticipation(){
+  const el=document.getElementById('a-participation');
+  const pm={};
+  db.actions.forEach(a=>a.participants.forEach(p=>{pm[p.memberId]=(pm[p.memberId]||0)+1}));
+  const sorted=Object.entries(pm)
+    .map(([id,cnt])=>({member:db.members.find(m=>m.id===id),cnt}))
+    .filter(x=>x.member).sort((a,b)=>b.cnt-a.cnt);
+  if(!sorted.length){el.innerHTML='<div class="empty"><div class="empty-ico">👥</div><div class="empty-txt">Sem dados</div></div>';return}
+  const mx=sorted[0].cnt;
+  el.innerHTML=sorted.map(x=>{
+    const c=avatarColor(x.member.name),pct=Math.max(5,Math.round((x.cnt/mx)*100));
+    return`<div class="hier-row">
+      <div class="av av-sm" style="background:${c}1a;color:${c}">${initials(x.member.name)}</div>
+      <div style="flex:1"><div style="font-size:12px;font-weight:600;color:#fff;margin-bottom:3px">${x.member.name}</div>
+      <div class="bar-track"><div class="bar-fill" style="background:${c};width:${pct}%"></div></div></div>
+      <span style="font-family:'Share Tech Mono',monospace;font-size:12px;color:${c};width:20px;text-align:right">${x.cnt}</span>
+    </div>`;
+  }).join('');
+}
+function renderActions(){
+  const wins=db.actions.filter(a=>a.result==='win').length;
+  const losses=db.actions.filter(a=>a.result==='loss').length;
+  document.getElementById('a-wins').textContent=wins;
+  document.getElementById('a-losses').textContent=losses;
+  const totalKills=db.actions.reduce((s,a)=>s+a.participants.reduce((ss,p)=>ss+p.kills,0),0);
+  document.getElementById('a-kills').textContent=totalKills;
+  renderKillRankingIn('a-kill-rank');
+  renderParticipation();
+  // Grid
+  const grid=document.getElementById('actions-grid');
+  if(!db.actions.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="empty-ico">🗺️</div><div class="empty-txt">Nenhuma ação registrada</div></div>';return}
+  grid.innerHTML=[...db.actions].reverse().map(a=>{
+    const totK=a.participants.reduce((s,p)=>s+p.kills,0);
+    const mvp=a.participants.length?a.participants.reduce((b,p)=>p.kills>b.kills?p:b,{kills:-1}):null;
+    const mvpM=mvp&&mvp.kills>=0?db.members.find(m=>m.id===mvp.memberId):null;
+    const parts=a.participants.map(p=>{
+      const m=db.members.find(m=>m.id===p.memberId);
+      return m?`<span class="badge bg-gray">${m.name} <span style="color:var(--red)">💀${p.kills}</span></span>`:''
+    }).join('');
+    return`<div class="action-card">
+      ${a.image?`<img class="action-img" src="${a.image}" alt="${a.mapName}">`:`<div class="action-noimg">[ SEM IMAGEM ]</div>`}
+      <div class="action-body">
+        <div class="action-top">
+          <div class="action-map">${a.mapName}</div>
+          <span class="badge ${a.result==='win'?'bg-green':'bg-red'}">${a.result==='win'?'✅ VITÓRIA':'❌ DERROTA'}</span>
+        </div>
+        <div class="action-date">📅 ${a.date}</div>
+        <div class="action-stats">
+          <div><div class="astat-label">Kills</div><div class="astat-val" style="color:var(--red)">💀 ${totK}</div></div>
+          <div><div class="astat-label">Arrecadado</div><div class="astat-val" style="color:var(--green)">${fmt(a.earnings)}</div></div>
+          ${mvpM?`<div><div class="astat-label">MVP</div><div class="astat-val" style="color:var(--gold);font-size:13px">🏆 ${mvpM.name}</div></div>`:''}
+        </div>
+        ${parts?`<div class="parts-wrap">${parts}</div>`:''}
+        <div style="margin-top:10px;display:flex;gap:6px">
+          <button class="btn btn-red btn-sm" onclick="delAction('${a.id}')">Remover</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════
+function renderDash(){
+  const total=db.members.length;
+  const withW=db.members.filter(m=>warnCount(m.id)>0).length;
+  const wk=weekMoney();
+  const wins=db.actions.filter(a=>a.result==='win').length;
+  const losses=db.actions.filter(a=>a.result==='loss').length;
+  document.getElementById('d-total').textContent=total;
+  document.getElementById('d-warns').textContent=withW;
+  document.getElementById('d-money').textContent=fmt(wk);
+  document.getElementById('d-actions').textContent=`${wins}V / ${losses}D`;
+  // Hierarchy
+  const rmap={'Resp Elite':0,'Aux Elite':0,'Elite':0,'Elite Teste':0};
+  db.members.forEach(m=>{if(rmap[m.rank]!==undefined)rmap[m.rank]++});
+  const mx=Math.max(1,...Object.values(rmap));
+  document.getElementById('bc-resp').textContent=rmap['Resp Elite'];
+  document.getElementById('bc-aux').textContent=rmap['Aux Elite'];
+  document.getElementById('bc-elite').textContent=rmap['Elite'];
+  document.getElementById('bc-teste').textContent=rmap['Elite Teste'];
+  document.getElementById('d-hier-total').textContent=`${total} membros`;
+  document.getElementById('br-resp').style.width=`${(rmap['Resp Elite']/mx)*100}%`;
+  document.getElementById('br-aux').style.width=`${(rmap['Aux Elite']/mx)*100}%`;
+  document.getElementById('br-elite').style.width=`${(rmap['Elite']/mx)*100}%`;
+  document.getElementById('br-teste').style.width=`${(rmap['Elite Teste']/mx)*100}%`;
+  // Top kills
+  renderKillRankingIn('d-top-kills');
+  // Recent members
+  const rm=document.getElementById('d-recent-members');
+  if(!db.members.length){rm.innerHTML='<div class="empty"><div class="empty-ico">👥</div><div class="empty-txt">Nenhum membro</div></div>';}
+  else rm.innerHTML=[...db.members].reverse().slice(0,6).map(m=>{
+    const c=avatarColor(m.name),w=warnCount(m.id);
+    return`<div class="krank-row">
+      <div class="av av-sm" style="background:${c}1a;color:${c}">${initials(m.name)}</div>
+      <div class="krank-info"><div class="krank-name">${m.name}</div><div>${rankBadge(m.rank)}</div></div>
+      <span class="wp ${wpClass(w)}">${w}</span>
+    </div>`;
+  }).join('');
+  // Recent warns
+  const rw=document.getElementById('d-recent-warns');
+  if(!db.warnings.length){rw.innerHTML='<div class="empty"><div class="empty-ico">✅</div><div class="empty-txt">Sem advertências</div></div>';}
+  else rw.innerHTML=[...db.warnings].reverse().slice(0,6).map(w=>{
+    const m=db.members.find(m=>m.id===w.memberId);
+    return`<div class="krank-row">
+      <div class="krank-info">
+        <div class="krank-name">${m?m.name:'?'}</div>
+        <div style="font-size:11px;color:var(--dim)">${w.reason}</div>
+      </div>
+      <span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--dim)">${w.date}</span>
+    </div>`;
+  }).join('');
+  updateTopbar();
+}
+
+// ═══════════════════════════════════════════════
+// ADMIN
+// ═══════════════════════════════════════════════
+function renderAdmin(){
+  const rmap={'Resp Elite':'ar-resp','Aux Elite':'ar-aux','Elite':'ar-elite','Elite Teste':'ar-teste'};
+  Object.entries(rmap).forEach(([rank,elId])=>{
+    const el=document.getElementById(elId);
+    const members=db.members.filter(m=>m.rank===rank);
+    if(!members.length){el.innerHTML='<span style="font-family:Share Tech Mono,monospace;font-size:9px;color:var(--dim);letter-spacing:1px">SEM MEMBROS</span>';return}
+    el.innerHTML=members.map(m=>{
+      const c=avatarColor(m.name);
+      return`<div class="member-chip" style="background:${c}18;border:1px solid ${c}30">
+        <div class="av" style="width:16px;height:16px;font-size:8px;background:${c}25;color:${c}">${initials(m.name)}</div>
+        ${m.name}
+      </div>`;
+    }).join('');
+  });
+  // Selects
+  const ps=document.getElementById('promote-member');
+  const cur=ps.value;
+  ps.innerHTML='<option value="">Selecione...</option>'+db.members.map(m=>`<option value="${m.id}"${m.id===cur?' selected':''}>${m.name} (${m.rank})</option>`).join('');
+  const rs=document.getElementById('remove-warn-member');
+  const rc=rs.value;
+  rs.innerHTML='<option value="">Selecione...</option>'+db.members.map(m=>`<option value="${m.id}"${m.id===rc?' selected':''}>${m.name}</option>`).join('');
+  const rm=document.getElementById('remove-member');
+  const rmc=rm.value;
+  rm.innerHTML='<option value="">Selecione...</option>'+db.members.map(m=>`<option value="${m.id}"${m.id===rmc?' selected':''}>${m.name} (${m.rank})</option>`).join('');
+}
+function promoteMember(){
+  const id=document.getElementById('promote-member').value;
+  const rank=document.getElementById('promote-rank').value;
+  if(!id){toast('Selecione um membro!','t-err');return}
+  const m=db.members.find(m=>m.id===id);if(!m)return;
+  const old=m.rank;m.rank=rank;saveDB();
+  renderAdmin();updateSelects();renderDash();renderMembers();
+  toast(`${m.name}: ${old} → ${rank}`,'t-info');
+}
+function removeLastWarning(){
+  const id=document.getElementById('remove-warn-member').value;
+  if(!id){toast('Selecione um membro!','t-err');return}
+  const ws=db.warnings.filter(w=>w.memberId===id);
+  if(!ws.length){toast('Membro sem advertências!','t-info');return}
+  db.warnings=db.warnings.filter(w=>w.id!==ws[ws.length-1].id);
+  saveDB();renderWarnings();renderDash();renderMembers();
+  toast('Última advertência removida.','t-info');
+}
+function kickMember(){
+  const id=document.getElementById('remove-member').value;
+  if(!id){toast('Selecione um membro!','t-err');return}
+  const m=db.members.find(m=>m.id===id);if(!m)return;
+  if(!confirm(`Remover ${m.name} do sistema? Esta ação não pode ser desfeita.`))return;
+  db.members=db.members.filter(m=>m.id!==id);
+  saveDB();updateSelects();renderAdmin();renderDash();renderMembers();
+  toast(`${m.name} removido.`,'t-err');
+}
+
+// ═══════════════════════════════════════════════
+// SELECTS
+// ═══════════════════════════════════════════════
+function updateSelects(){
+  // Warning member select
+  const ws=document.getElementById('w-member');
+  const wc=ws.value;
+  ws.innerHTML='<option value="">Selecione um membro...</option>'+db.members.map(m=>`<option value="${m.id}"${m.id===wc?' selected':''}>${m.name} (${m.rank})</option>`).join('');
+  // Money member select
+  const ms=document.getElementById('mo-member');
+  const mc=ms.value;
+  ms.innerHTML='<option value="">Grupo / Todos</option>'+db.members.map(m=>`<option value="${m.id}"${m.id===mc?' selected':''}>${m.name}</option>`).join('');
+  // Admin selects (only if admin page rendered)
+  try{renderAdmin()}catch(e){}
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+loadDB();
+renderDash();
+updateSelects();
+updateTopbar();
+</script>
+</body>
+</html>
